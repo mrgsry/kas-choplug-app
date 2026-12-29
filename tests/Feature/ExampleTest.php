@@ -23,15 +23,48 @@ class ExampleTest extends TestCase
 
     public function test_the_application_returns_a_successful_response(): void
     {
-        $response = $this->get('/');
+        $response = $this->get('/admin');
 
         $response->assertStatus(200);
+    }
+
+    public function test_payment_csv_template_import_and_invalid_import_are_supported(): void
+    {
+        $this->get(route('payments.import.template'))->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8')->assertSee('nama_anggota');
+        $member = \App\Models\Member::create(['name' => 'Impor Test', 'joined_at' => '2026-01-01', 'is_active' => true]);
+        $csv = "nama_anggota,bulan,tanggal_bayar,catatan\nImpor Test,2026-11,2026-11-03,CSV\nImpor Test,2026-12,2026-12-03,CSV\n";
+        $this->post(route('payments.import'), ['file' => UploadedFile::fake()->createWithContent('iuran.csv', $csv)])
+            ->assertSessionHasNoErrors()->assertSessionHas('success', '2 pembayaran berhasil diimpor.');
+        $this->assertDatabaseCount('payments', 2);
+        $this->assertDatabaseCount('payment_months', 2);
+        $badCsv = "nama_anggota,bulan,tanggal_bayar,catatan\nImpor Test,2027-01,2027-01-03,CSV\nNama Tidak Ada,2027-02,2027-02-03,CSV\n";
+        $this->post(route('payments.import'), ['file' => UploadedFile::fake()->createWithContent('bad.csv', $badCsv)])
+            ->assertSessionHasErrors('file');
+        $this->assertDatabaseCount('payments', 2);
+    }
+
+    public function test_admin_can_manage_gallery_and_announcements_are_public_only_when_published(): void
+    {
+        Storage::fake('public');
+        $this->post(route('gallery.store'), [
+            'photo' => UploadedFile::fake()->image('kegiatan.jpg'), 'title' => 'Kerja Bakti Bersama', 'caption' => 'Kerja bakti',
+            'taken_at' => '2026-12-01', 'sort_order' => 0, 'is_published' => 1,
+        ])->assertRedirect(route('gallery.index'));
+        $this->assertDatabaseHas('gallery_items', ['title' => 'Kerja Bakti Bersama', 'caption' => 'Kerja bakti', 'is_published' => true]);
+        $this->get(route('gallery.index'))->assertOk()->assertSee('Kerja Bakti Bersama')->assertSee('Utama');
+        $this->get(route('gallery.edit', \App\Models\GalleryItem::firstOrFail()))->assertOk()->assertSee('photo-preview')->assertSee('Judul foto');
+        Storage::disk('public')->assertExists(\App\Models\GalleryItem::firstOrFail()->path);
+
+        $this->post(route('announcements.store'), ['title' => 'Jadwal rapat', 'body' => 'Rapat hari Sabtu.', 'published_at' => today()->toDateString(), 'is_published' => 1])->assertRedirect(route('announcements.index'));
+        $this->post(route('announcements.store'), ['title' => 'Draf rahasia', 'body' => 'Belum tayang.', 'published_at' => today()->toDateString(), 'is_published' => 0])->assertRedirect(route('announcements.index'));
+        $this->get('/')->assertOk()->assertSee('Jadwal rapat')->assertDontSee('Draf rahasia');
     }
 
     public function test_login_page_authenticates_users_and_protects_cash_pages(): void
     {
         auth()->logout();
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/')->assertOk()->assertSee('Laporan kas Choplug');
+        $this->get('/admin')->assertRedirect('/login');
         $this->get('/login')->assertOk()->assertSee('Selamat datang')->assertSee('Masuk');
 
         $user = User::factory()->create(['password' => 'secret-password']);

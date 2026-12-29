@@ -12,7 +12,65 @@
     </nav>
     <aside class="app-sidebar shadow" data-bs-theme="dark">
         <div class="sidebar-brand"><a href="{{ route('dashboard') }}" class="brand-link"><img src="{{ asset('images/choplug.jpeg') }}" alt="Logo Choplug Portal" class="brand-image opacity-100 rounded" style="width:33px;height:33px;object-fit:cover"><span class="brand-text fw-semibold">Choplug Portal</span></a></div>
-        <div class="sidebar-wrapper"><nav class="mt-3"><ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu"><li class="nav-header text-uppercase">Menu</li><li class="nav-item"><a href="{{ route('dashboard') }}" class="nav-link @if(request()->routeIs('dashboard')) active @endif"><i class="nav-icon bi bi-grid-1x2"></i><p>Ringkasan</p></a></li><li class="nav-item"><a href="{{ route('members.index') }}" class="nav-link @if(request()->routeIs('members.index')) active @endif"><i class="nav-icon bi bi-people"></i><p>Anggota</p></a></li><li class="nav-item"><a href="{{ route('members.cards') }}" class="nav-link @if(request()->routeIs('members.cards', 'members.card')) active @endif"><i class="nav-icon bi bi-card-heading"></i><p>Kartu Anggota</p></a></li><li class="nav-item"><a href="{{ route('payments.index') }}" class="nav-link @if(request()->routeIs('payments.index')) active @endif"><i class="nav-icon bi bi-receipt"></i><p>Riwayat pembayaran</p></a></li><li class="nav-item"><a href="{{ route('transactions.index') }}" class="nav-link @if(request()->routeIs('transactions.*')) active @endif"><i class="nav-icon bi bi-arrow-left-right"></i><p>Transaksi kas</p></a></li><li class="nav-item"><a href="{{ route('reports.index') }}" class="nav-link @if(request()->routeIs('reports.*')) active @endif"><i class="nav-icon bi bi-file-earmark-bar-graph"></i><p>Laporan</p></a></li><li class="nav-item"><a href="{{ route('settings.fee') }}" class="nav-link @if(request()->routeIs('settings.fee*')) active @endif"><i class="nav-icon bi bi-gear"></i><p>Ubah Tarif</p></a></li></ul></nav></div>
+        <div class="sidebar-wrapper">
+            <nav class="mt-3" aria-label="Navigasi utama">
+                <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
+                    <li class="nav-header text-uppercase">Pengaturan halaman publik</li>
+                    <li class="nav-item">
+                        <a href="{{ route('gallery.index') }}" class="nav-link @if(request()->routeIs('gallery.*')) active @endif">
+                            <i class="nav-icon bi bi-images"></i><p>Galeri kegiatan</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('announcements.index') }}" class="nav-link @if(request()->routeIs('announcements.*')) active @endif">
+                            <i class="nav-icon bi bi-megaphone"></i><p>Mading informasi</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('public.home') }}" target="_blank" rel="noopener" class="nav-link">
+                            <i class="nav-icon bi bi-globe2"></i><p>Halaman publik</p>
+                        </a>
+                    </li>
+
+                    <li class="nav-header text-uppercase mt-2">Manage Apps</li>
+                    <li class="nav-item">
+                        <a href="{{ route('dashboard') }}" class="nav-link @if(request()->routeIs('dashboard')) active @endif">
+                            <i class="nav-icon bi bi-grid-1x2"></i><p>Ringkasan</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('members.index') }}" class="nav-link @if(request()->routeIs('members.index')) active @endif">
+                            <i class="nav-icon bi bi-people"></i><p>Anggota</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('members.cards') }}" class="nav-link @if(request()->routeIs('members.cards', 'members.card')) active @endif">
+                            <i class="nav-icon bi bi-card-heading"></i><p>Kartu Anggota</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('payments.index') }}" class="nav-link @if(request()->routeIs('payments.*')) active @endif">
+                            <i class="nav-icon bi bi-receipt"></i><p>Riwayat pembayaran</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('transactions.index') }}" class="nav-link @if(request()->routeIs('transactions.*')) active @endif">
+                            <i class="nav-icon bi bi-arrow-left-right"></i><p>Transaksi kas</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('reports.index') }}" class="nav-link @if(request()->routeIs('reports.*')) active @endif">
+                            <i class="nav-icon bi bi-file-earmark-bar-graph"></i><p>Laporan</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('settings.fee') }}" class="nav-link @if(request()->routeIs('settings.*')) active @endif">
+                            <i class="nav-icon bi bi-gear"></i><p>Pengaturan tarif</p>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
     </aside>
     <main class="app-main"><div class="app-content-header"><div class="container-fluid"><div class="row"><div class="col-sm-7"><h3 class="mb-0">{{ $pageTitle ?? 'Dashboard kas' }}</h3><p class="text-secondary mb-0 mt-1">{{ $pageDescription ?? 'Pantau iuran dan status pembayaran anggota kelompok.' }}</p></div><div class="col-sm-5 text-sm-end mt-3 mt-sm-0">@if(request()->routeIs('dashboard', 'payments.index'))<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#paymentModal"><i class="bi bi-plus-lg me-1"></i> Catat pembayaran</button>@endif</div></div></div></div>
     <div class="app-content py-3"><div class="container-fluid">
@@ -22,4 +80,5 @@
     </div></div></main>
 </div>
 @stack('modals')
+@stack('scripts')
 </body></html>
