@@ -1,0 +1,44 @@
+# Deploy kas-choplug-app (https://choplug.hnetdev.web.id) dari GitHub ke cPanel
+# lewat "Git(TM) Version Control".
+#
+# 1. cPanel > Git(TM) Version Control > Create:
+#      Clone URL       : https://github.com/mrgsry/kas-choplug-app.git
+#      Repository Path : /home/sipusaka/repositories/kas-choplug-app
+#      (repo private: pakai https://<user>:<token>@github.com/mrgsry/kas-choplug-app.git)
+#      PENTING: Repository Path harus BEDA dari DEPLOYPATH. Bila sama, cp gagal
+#      ("are the same file") dan seluruh deploy dibatalkan.
+# 2. Setelah clone berhasil, klik "Deploy HEAD Commit" -> task di bawah dijalankan.
+#
+# App     : /home/sipusaka/choplug (di luar public_html)
+# Docroot : /home/sipusaka/public_html/choplug.hnetdev.web.id (stub index.php + .htaccess dari kit)
+# Yang tidak pernah ditimpa deploy: .env, storage/, vendor/, dan aset build milik server.
+# Deploy tidak menghapus file yang sudah dihapus dari git (lakukan manual).
+# vendor/ tidak dilacak git: upload sekali lewat File Manager - lihat docs/deploy-cpanel.md.
+
+---
+deployment:
+  tasks:
+    # Folder aplikasi di server, wajib DI LUAR public_html (folder sudah dibuat, kosong).
+    - export DEPLOYPATH=/home/sipusaka/choplug
+
+    - /bin/mkdir -p $DEPLOYPATH/public
+
+    # Kode aplikasi (tanpa tests/, docs/, node_modules/, vendor/)
+    - /bin/cp -R app bootstrap config database lang resources routes $DEPLOYPATH
+    - /bin/cp artisan composer.json composer.lock .env.example $DEPLOYPATH
+
+    # public/ yang dilacak git; public/index.php dipakai stub docroot
+    - /bin/cp public/.htaccess public/favicon.ico public/robots.txt public/index.php $DEPLOYPATH/public/
+    - /bin/cp -R public/images $DEPLOYPATH/public/
+
+    # Aset Vite tidak dilacak git: disalin hanya bila sudah dibuild.
+    - "if [ -f public/build/manifest.json ]; then /bin/cp -R public/build $DEPLOYPATH/public/; fi"
+
+    # Skeleton storage hanya dibuat saat deploy pertama; isi storage lama dibiarkan.
+    - "if [ ! -d $DEPLOYPATH/storage/app/public ]; then /bin/cp -R storage $DEPLOYPATH; fi"
+
+    # Cache lama dibuang supaya config/route/view dihitung ulang dari kode baru.
+    - /bin/rm -f $DEPLOYPATH/bootstrap/cache/*.php
+
+    - /bin/chmod -R 775 $DEPLOYPATH/storage $DEPLOYPATH/bootstrap/cache
+    - "if [ -f $DEPLOYPATH/.env ]; then /bin/chmod 600 $DEPLOYPATH/.env; fi"
