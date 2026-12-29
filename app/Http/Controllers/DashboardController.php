@@ -128,57 +128,129 @@ class DashboardController extends Controller
 
     public function index(Request $request)
     {
-        $month = Carbon::createFromFormat('Y-m', $request->query('month', now()->format('Y-m')))->startOfMonth();
+        $request->validate([
+            'month' => ['nullable', 'date_format:Y-m'],
+        ]);
+        // Tanda "!" mereset tanggal ke 1 agar bulan pendek (Februari) tidak meluber ke bulan berikutnya.
+        $month = Carbon::createFromFormat('!Y-m', $request->query('month', now()->format('Y-m')))->startOfMonth();
         $monthlyFee = Setting::monthlyFee();
-        $members = Member::query()->where('is_active', true)->with('paymentMonths')->orderBy('name')->get();
+        $monthEnd = $month->copy()->endOfMonth();
+
+        // Hanya anggota yang terdaftar sampai akhir periode terpilih, dan hanya bulan iuran sampai periode itu.
+        $members = Member::query()
+            ->where('is_active', true)
+            ->whereDate('joined_at', '<=', $monthEnd->toDateString())
+            ->with(['paymentMonths' => fn ($query) => $query->where('month', '<=', $monthEnd->toDateString())->orderBy('month')])
+            ->orderBy('name')
+            ->get();
         $monthKey = $month->toDateString();
 
-        $rows = $members->map(function (Member $member) use ($monthKey, $monthlyFee) {
-            $months = $member->paymentMonths->sortBy('month');
-            $paidThisMonth = $months->contains(fn ($paid) => $paid->month->toDateString() === $monthKey);
-            $through = null;
-            foreach ($months as $paid) {
-                if ($through === null) {
-                    if ($paid->month->toDateString() !== $member->joined_at->copy()->startOfMonth()->toDateString()) {
-                        break;
-                    }
-                    $through = $paid->month->copy()->startOfMonth();
-                    continue;
-                }
-                if ($paid->month->toDateString() !== $through->copy()->addMonth()->toDateString()) {
-                    break;
-                }
-                $through = $paid->month->copy()->startOfMonth();
-            }
+        $rows = $members->map(function (Member $member) use ($monthKey, $month, $monthlyFee) {
+            $paidThisMonth = $member->paymentMonths->contains(fn ($paid) => $paid->month->toDateString() === $monthKey);
+            $joinedMonth = $member->joined_at->copy()->startOfMonth();
+            $billedMonths = $joinedMonth->lessThanOrEqualTo($month) ? (int) $joinedMonth->diffInMonths($month) + 1 : 0;
+            $paidMonths = $member->paymentMonths
+                ->filter(fn ($paid) => $paid->month->copy()->startOfMonth()->greaterThanOrEqualTo($joinedMonth))
+                ->count();
+            $arrears = $paidThisMonth ? 0 : max(1, $billedMonths - $paidMonths);
 
             return [
                 'member' => $member,
-                'paid' => $paidThisMonth,
-                'months_count' => $months->count(),
-                'through' => $through,
-                'amount' => $months->where('month', $monthKey)->count() * $monthlyFee,
+                'arrears' => $arrears,
+                'status' => $paidThisMonth ? 'lunas' : ($arrears >= 2 ? 'menunggak' : 'belum'),
+                'unpaid_amount' => $arrears * $monthlyFee,
             ];
         });
 
-        $search = trim((string) $request->query('q', ''));
-        $status = $request->query('status', 'all');
-        $visibleRows = $rows->filter(fn ($row) =>
-            (!$search || str_contains(mb_strtolower($row['member']->name), mb_strtolower($search))) &&
-            ($status === 'all' || ($status === 'paid' && $row['paid']) || ($status === 'unpaid' && !$row['paid']))
-        )->values();
+        $totalMembers = $members->count();
+        $statusSummary = collect(['lunas', 'belum', 'menunggak'])->mapWithKeys(function (string $status) use ($rows, $totalMembers) {
+            $group = $rows->where('status', $status);
+
+            return [$status => [
+                'count' => $group->count(),
+                'percent' => $totalMembers > 0 ? round($group->count() / $totalMembers * 100, 1) : 0.0,
+                'amount' => (int) $group->sum('unpaid_amount'),
+            ]];
+        })->all();
+        $totals = $this->cashTotals();
 
         return view('dashboard', [
             'month' => $month,
             'monthlyFee' => $monthlyFee,
-            'rows' => $visibleRows,
-            'totalMembers' => $members->count(),
-            'paidCount' => $rows->where('paid', true)->count(),
-            'unpaidCount' => $rows->where('paid', false)->count(),
-            'collected' => $rows->sum('amount'),
+            'rows' => $rows,
+            'totalMembers' => $totalMembers,
+            'statusSummary' => $statusSummary,
+            'collected' => $statusSummary['lunas']['count'] * $monthlyFee,
+            'cashFlow' => $this->cashFlowChart($month),
+            'incomeTotal' => $totals['income'],
+            'expensesTotal' => $totals['expenses'],
+            'balance' => $totals['balance'],
             'recentPayments' => Payment::with('member', 'months')->latest('paid_at')->latest()->limit(6)->get(),
-            'months' => collect(range(0, 11))->map(fn ($offset) => $month->copy()->subMonths($offset)->startOfMonth()),
-            'balance' => Payment::sum('amount') + Transaction::where('type', 'income')->whereNull('payment_id')->sum('amount') - Transaction::where('type', 'expense')->sum('amount'),
         ]);
+    }
+
+    /**
+     * @return array{income: int, expenses: int, balance: int}
+     */
+    private function cashTotals(): array
+    {
+        // Transaksi ber-payment_id adalah cermin iuran anggota; nominalnya sudah dihitung dari tabel payments.
+        $income = (int) Payment::query()->sum('amount')
+            + (int) Transaction::query()->where('type', 'income')->whereNull('payment_id')->sum('amount');
+        $expenses = (int) Transaction::query()->where('type', 'expense')->sum('amount');
+
+        return ['income' => $income, 'expenses' => $expenses, 'balance' => $income - $expenses];
+    }
+
+    /**
+     * Arus kas per bulan untuk 12 bulan yang berakhir pada bulan terpilih. Dikelompokkan di PHP
+     * agar tidak bergantung pada fungsi SQL khusus MySQL (test memakai sqlite).
+     *
+     * @return array{keys: array<int, string>, income: array<int, int>, expense: array<int, int>, max: int, has_data: bool}
+     */
+    private function cashFlowChart(Carbon $month): array
+    {
+        $months = collect(range(11, 0))->map(fn (int $offset) => $month->copy()->subMonths($offset)->startOfMonth());
+        $range = [$months->first()->toDateString(), $month->copy()->endOfMonth()->toDateString()];
+        $income = $months->mapWithKeys(fn (Carbon $item) => [$item->format('Y-m') => 0])->all();
+        $expense = $income;
+
+        Payment::query()
+            ->whereBetween('paid_at', $range)
+            ->get(['amount', 'paid_at'])
+            ->each(function (Payment $payment) use (&$income) {
+                $key = $payment->paid_at->format('Y-m');
+                if (array_key_exists($key, $income)) {
+                    $income[$key] += (int) $payment->amount;
+                }
+            });
+
+        Transaction::query()
+            ->whereNull('payment_id')
+            ->whereBetween('occurred_at', $range)
+            ->get(['amount', 'occurred_at', 'type'])
+            ->each(function (Transaction $transaction) use (&$income, &$expense) {
+                $key = $transaction->occurred_at->format('Y-m');
+                if (! array_key_exists($key, $income)) {
+                    return;
+                }
+                if ($transaction->type === 'expense') {
+                    $expense[$key] += (int) $transaction->amount;
+                } else {
+                    $income[$key] += (int) $transaction->amount;
+                }
+            });
+
+        $incomeValues = array_values($income);
+        $expenseValues = array_values($expense);
+
+        return [
+            'keys' => $months->map(fn (Carbon $item) => $item->format('Y-m'))->all(),
+            'income' => $incomeValues,
+            'expense' => $expenseValues,
+            'max' => max(1, ...$incomeValues, ...$expenseValues),
+            'has_data' => array_sum($incomeValues) + array_sum($expenseValues) > 0,
+        ];
     }
 
     public function members(Request $request)
