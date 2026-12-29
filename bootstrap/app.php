@@ -11,6 +11,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'module.access' => \App\Http\Middleware\EnsureModuleAccess::class,
+        ]);
+
         $middleware->trustProxies(
             at: ['127.0.0.1', '::1', '192.168.21.0/24'],
             headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR

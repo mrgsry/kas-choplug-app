@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Member;
 use App\Models\Payment;
 use App\Models\User;
+use App\Models\UserLevel;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
@@ -12,9 +13,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(UserLevelSeeder::class);
+
         User::updateOrCreate(
             ['email' => 'habib.gusti@gmail.com'],
-            ['name' => 'Habib Gusti', 'password' => 'password123', 'email_verified_at' => now()],
+            [
+                'name' => 'Habib Gusti',
+                'password' => 'password123',
+                'user_level_id' => UserLevel::administrator()->getKey(),
+            ],
         );
 
         if (Member::exists()) return;

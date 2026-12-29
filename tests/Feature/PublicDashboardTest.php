@@ -40,12 +40,12 @@ class PublicDashboardTest extends TestCase
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('Laporan kas Choplug')
+            ->assertSee('Laporan Kas Publik')
             ->assertSee('action="'.route('public.home').'"', false)
             ->assertSee('action="'.route('public.home').'#ringkasan"', false);
 
         // /publik tetap berfungsi sebagai alias dan panel admin tetap terlindungi.
-        $this->get('/publik')->assertOk()->assertSee('Laporan kas Choplug');
+        $this->get('/publik')->assertOk()->assertSee('Laporan Kas Publik');
         $this->get('/admin')->assertRedirect('/login');
 
         $this->actingAs(User::factory()->create());
@@ -71,7 +71,7 @@ class PublicDashboardTest extends TestCase
         $response = $this->get('/publik');
 
         $response->assertOk()
-            ->assertSee('Laporan kas Choplug')
+            ->assertSee('Laporan Kas Publik')
             ->assertSee('Rp 30.000')
             ->assertSee('Nadia')
             ->assertDontSee('081299990000')

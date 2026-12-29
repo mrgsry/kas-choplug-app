@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\PaymentMonth;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Services\Billing\TagihanMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +74,8 @@ class DashboardController extends Controller
     public function transactions()
     {
         $transactions = Transaction::query()->orderByDesc('occurred_at')->orderByDesc('id')->paginate(20);
-        $income = Payment::sum('amount') + Transaction::where('type', 'income')->sum('amount');
+        // Transaksi ber-payment_id adalah cermin iuran anggota; nominalnya sudah dihitung dari tabel payments.
+        $income = Payment::sum('amount') + Transaction::where('type', 'income')->whereNull('payment_id')->sum('amount');
         $expenses = Transaction::where('type', 'expense')->sum('amount');
 
         return view('transactions.index', compact('transactions', 'income', 'expenses') + ['balance' => $income - $expenses]);
@@ -95,6 +97,7 @@ class DashboardController extends Controller
 
     public function updateTransaction(Request $request, Transaction $transaction)
     {
+        $this->ensureManualTransaction($transaction);
         $transaction->update($request->validate([
             'type' => ['required', 'in:income,expense'],
             'description' => ['required', 'string', 'max:160'],
@@ -108,9 +111,19 @@ class DashboardController extends Controller
 
     public function destroyTransaction(Transaction $transaction)
     {
+        $this->ensureManualTransaction($transaction);
         $transaction->delete();
 
         return back()->with('success', 'Transaksi berhasil dihapus.');
+    }
+
+    private function ensureManualTransaction(Transaction $transaction): void
+    {
+        if ($transaction->payment_id !== null) {
+            throw ValidationException::withMessages([
+                'transaction' => 'Transaksi iuran anggota dikelola dari menu Riwayat pembayaran.',
+            ]);
+        }
     }
 
     public function index(Request $request)
@@ -164,24 +177,65 @@ class DashboardController extends Controller
             'collected' => $rows->sum('amount'),
             'recentPayments' => Payment::with('member', 'months')->latest('paid_at')->latest()->limit(6)->get(),
             'months' => collect(range(0, 11))->map(fn ($offset) => $month->copy()->subMonths($offset)->startOfMonth()),
-            'balance' => Payment::sum('amount') + Transaction::where('type', 'income')->sum('amount') - Transaction::where('type', 'expense')->sum('amount'),
+            'balance' => Payment::sum('amount') + Transaction::where('type', 'income')->whereNull('payment_id')->sum('amount') - Transaction::where('type', 'expense')->sum('amount'),
         ]);
     }
 
     public function members(Request $request)
     {
         $search = trim((string) $request->query('q', ''));
+        $billingMonth = now()->startOfMonth();
+        $monthlyFee = Setting::monthlyFee();
+        $billingDay = max(1, min(28, (int) config('kas.billing_day', 24)));
+        // Jatuh tempo tidak mendahului tanggal mulai tagih dan mengikuti akhir bulan bila bulannya lebih pendek.
+        $dueDay = max($billingDay, min(31, (int) config('kas.due_day', 29)));
+        $dueDate = $billingMonth->copy()->day(min($dueDay, $billingMonth->daysInMonth));
+
         $members = Member::query()
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%");
             }))
             ->withCount('payments')
+            ->withExists(['paymentMonths as paid_this_month' => fn ($query) => $query->whereDate('month', $billingMonth->toDateString())])
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
 
-        return view('members.index', compact('members', 'search'));
+        $billing = [
+            'active' => now()->day >= $billingDay,
+            'day' => $billingDay,
+            'month' => $billingMonth,
+            'period_label' => $billingMonth->translatedFormat('F Y'),
+            'due_label' => $dueDate->translatedFormat('d F Y'),
+            'amount' => $monthlyFee,
+            'qris_url' => route('public.qris'),
+            'notices' => collect(),
+        ];
+
+        if ($billing['active']) {
+            $billing['notices'] = $members->getCollection()
+                ->filter(fn (Member $member) => $member->is_active
+                    && ! $member->paid_this_month
+                    && (! $member->joined_at || $member->joined_at->copy()->startOfMonth()->lessThanOrEqualTo($billingMonth)))
+                ->mapWithKeys(function (Member $member) use ($billing, $monthlyFee, $billingMonth, $dueDate) {
+                    $message = TagihanMessage::text($member, $billingMonth, $monthlyFee, $dueDate, $billing['qris_url']);
+
+                    return [$member->id => [
+                        'member' => $member,
+                        'month' => $billingMonth->format('Y-m'),
+                        'period_label' => $billing['period_label'],
+                        'due_label' => $billing['due_label'],
+                        'amount_label' => 'Rp '.number_format($monthlyFee, 0, ',', '.'),
+                        'joined_label' => $member->joined_at?->translatedFormat('d F Y') ?? '-',
+                        'message' => $message,
+                        'wa_url' => TagihanMessage::whatsappUrl($member->phone, $message),
+                        'settle_url' => route('members.settle', $member),
+                    ]];
+                });
+        }
+
+        return view('members.index', compact('members', 'search', 'billing'));
     }
 
 
@@ -318,7 +372,11 @@ class DashboardController extends Controller
 
     public function destroyPayment(Payment $payment)
     {
-        $payment->delete();
+        DB::transaction(function () use ($payment) {
+            // Transaksi kas yang dibuat dari tombol Lunas ikut dihapus agar saldo tetap sinkron.
+            Transaction::where('payment_id', $payment->id)->delete();
+            $payment->delete();
+        });
 
         return back()->with('success', 'Transaksi berhasil dihapus dan status iuran diperbarui.');
     }

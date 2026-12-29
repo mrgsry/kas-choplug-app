@@ -10,15 +10,27 @@ use App\Services\Ai\AiChatService;
 use App\Services\Ai\AiClient;
 use App\Services\Ai\AiException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AiController extends Controller
 {
     public function index(Request $request)
     {
-        $setting = AiSetting::current();
+        $profiles = AiSetting::profiles();
+        if ($profiles->isEmpty()) {
+            AiSetting::current();
+            $profiles = AiSetting::profiles();
+        }
+
+        $setting = $profiles->firstWhere('id', (int) $request->query('profile'))
+            ?? $profiles->firstWhere('is_default', true)
+            ?? $profiles->first();
+
         $conversations = AiConversation::query()
             ->where('user_id', $request->user()->id)
+            ->withCount('messages')
             ->latest('updated_at')->latest('id')
             ->limit(30)
             ->get();
@@ -29,28 +41,83 @@ class AiController extends Controller
 
         return view('ai.index', [
             'setting' => $setting,
-            'hasKey' => filled($setting->api_key),
+            'profiles' => $profiles,
+            'hasKey' => $setting->hasKey(),
             'conversations' => $conversations,
             'activeConversation' => $activeConversation?->load('messages'),
         ]);
     }
 
-    public function updateSettings(StoreAiSettingsRequest $request)
+    public function storeSettings(StoreAiSettingsRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $setting = AiSetting::current();
-        $setting->fill([
+        $setting = new AiSetting($this->settingsAttributes($data));
+        $setting->api_key = trim((string) $data['api_key']);
+        $setting->is_default = ! AiSetting::query()->where('is_default', true)->exists();
+        $setting->save();
+
+        return $this->redirectToIndex($setting->id, $request)->with('success', 'Profil AI berhasil ditambahkan.');
+    }
+
+    public function updateSettings(StoreAiSettingsRequest $request, AiSetting $profile): RedirectResponse
+    {
+        $data = $request->validated();
+        $profile->fill($this->settingsAttributes($data));
+        if (filled($data['api_key'] ?? null)) {
+            $profile->api_key = trim($data['api_key']);
+        }
+        $profile->save();
+
+        return $this->redirectToIndex($profile->id, $request)->with('success', 'Profil AI berhasil disimpan.');
+    }
+
+    public function destroySettings(Request $request, AiSetting $profile): RedirectResponse
+    {
+        if (AiSetting::query()->count() <= 1) {
+            return $this->redirectToIndex($profile->id, $request)
+                ->withErrors(['profile' => 'Profil AI terakhir tidak bisa dihapus. Minimal harus ada satu profil.']);
+        }
+
+        DB::transaction(function () use ($profile) {
+            $wasDefault = $profile->isDefault();
+            $profile->delete();
+
+            if ($wasDefault) {
+                AiSetting::query()->orderBy('id')->first()?->makeDefault();
+            }
+        });
+
+        return redirect()->route('ai.index', array_filter([
+            'profile' => AiSetting::current()->id,
+            'conversation' => $request->input('conversation'),
+        ]))->with('success', 'Profil AI berhasil dihapus.');
+    }
+
+    public function setDefaultSettings(Request $request, AiSetting $profile): RedirectResponse
+    {
+        $profile->makeDefault();
+
+        return $this->redirectToIndex($profile->id, $request)->with('success', 'Profil "'.$profile->name.'" dijadikan profil default.');
+    }
+
+    /** @return array<string, mixed> */
+    private function settingsAttributes(array $data): array
+    {
+        return [
+            'name' => trim($data['name']),
             'base_url' => AiClient::normalizeBaseUrl($data['base_url']),
             'model' => filled($data['model'] ?? null) ? trim($data['model']) : null,
             'temperature' => filled($data['temperature'] ?? null) ? (float) $data['temperature'] : (float) config('ai.default_temperature', 0.2),
             'is_enabled' => (bool) $data['is_enabled'],
-        ]);
-        if (filled($data['api_key'] ?? null)) {
-            $setting->api_key = trim($data['api_key']);
-        }
-        $setting->save();
+        ];
+    }
 
-        return back()->with('success', 'Pengaturan AI berhasil disimpan.');
+    private function redirectToIndex(int $profileId, Request $request): RedirectResponse
+    {
+        return redirect()->route('ai.index', array_filter([
+            'profile' => $profileId,
+            'conversation' => $request->input('conversation'),
+        ]));
     }
 
     public function models(Request $request): JsonResponse
@@ -58,8 +125,11 @@ class AiController extends Controller
         $data = $request->validate([
             'base_url' => ['required', 'url:http,https', 'max:255'],
             'api_key' => ['nullable', 'string', 'max:500'],
+            'profile_id' => ['nullable', 'integer', 'exists:ai_settings,id'],
         ]);
-        $apiKey = filled($data['api_key'] ?? null) ? trim($data['api_key']) : (string) AiSetting::current()->api_key;
+        $apiKey = filled($data['api_key'] ?? null)
+            ? trim($data['api_key'])
+            : (string) (AiSetting::query()->find($data['profile_id'] ?? null)?->api_key ?? AiSetting::current()->api_key);
         if ($apiKey === '') {
             return response()->json(['message' => 'API key belum diisi.'], 422);
         }
@@ -91,6 +161,7 @@ class AiController extends Controller
         return response()->json([
             'conversation_id' => $result['conversation']->id,
             'reply' => $result['reply'],
+            'message_id' => $result['message_id'],
         ]);
     }
 
@@ -101,7 +172,7 @@ class AiController extends Controller
         return response()->json([
             'id' => $conversation->id,
             'title' => $conversation->title,
-            'messages' => $conversation->messages()->get(['role', 'content']),
+            'messages' => $conversation->messages()->get(['id', 'role', 'content']),
         ]);
     }
 

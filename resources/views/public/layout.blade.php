@@ -31,8 +31,6 @@
                 <li><a class="inline-flex min-h-8 items-center rounded-full px-2.5 transition-colors hover:bg-sky-soft hover:text-navy-900 sm:min-h-9 sm:px-3" href="#galeri">Galeri</a></li>
             </ul>
         </nav>
-
-        <a href="{{ route('login') }}" class="ml-auto hidden min-h-9 items-center rounded-full bg-navy-900 px-4 text-xs font-semibold text-white transition-colors hover:bg-navy-700 sm:inline-flex">Masuk pengurus</a>
     </div>
 </header>
 

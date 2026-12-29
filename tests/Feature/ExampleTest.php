@@ -63,7 +63,7 @@ class ExampleTest extends TestCase
     public function test_login_page_authenticates_users_and_protects_cash_pages(): void
     {
         auth()->logout();
-        $this->get('/')->assertOk()->assertSee('Laporan kas Choplug');
+        $this->get('/')->assertOk()->assertSee('Laporan Kas Publik');
         $this->get('/admin')->assertRedirect('/login');
         $this->get('/login')->assertOk()->assertSee('Selamat datang')->assertSee('Masuk');
 
@@ -328,5 +328,26 @@ class ExampleTest extends TestCase
             ->assertSee('Sari Lestari')
             ->assertSee('Iuran rutin')
             ->assertSee('Rp 50.000');
+    }
+
+    public function test_payment_history_pagination_uses_bootstrap_markup_and_indonesian_labels(): void
+    {
+        foreach (range(1, 16) as $index) {
+            $member = \App\Models\Member::create(['name' => 'Anggota '.$index, 'joined_at' => '2026-01-01']);
+            $payment = Payment::create(['member_id' => $member->id, 'amount' => 20000, 'paid_at' => '2026-10-10', 'note' => 'Iuran kas']);
+            $payment->months()->create(['member_id' => $member->id, 'month' => '2026-10-01']);
+        }
+
+        $this->get('/payments')
+            ->assertOk()
+            ->assertSee('class="pagination"', false)
+            ->assertSee('Menampilkan', false)
+            ->assertSee('sampai', false)
+            ->assertSee('dari', false)
+            ->assertSee('Sebelumnya', false)
+            ->assertSee('Berikutnya', false)
+            ->assertSee('?page=2', false)
+            ->assertDontSee('pagination.previous')
+            ->assertDontSee('pagination.next');
     }
 }

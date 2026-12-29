@@ -221,14 +221,15 @@ class PublicDashboardController extends Controller
     private function summary(array $period): array
     {
         $paymentTotal = (int) Payment::query()->sum('amount');
-        $otherIncome = (int) Transaction::query()->where('type', 'income')->sum('amount');
+        // Transaksi ber-payment_id mencerminkan pembayaran iuran yang sudah masuk lewat tabel payments.
+        $otherIncome = (int) Transaction::query()->where('type', 'income')->whereNull('payment_id')->sum('amount');
         $expenses = (int) Transaction::query()->where('type', 'expense')->sum('amount');
         $income = $paymentTotal + $otherIncome;
         $range = [$period['start']->toDateString(), $period['end']->toDateString()];
 
         $periodPayments = (int) Payment::query()->whereBetween('paid_at', $range)->sum('amount');
         $periodOtherIncome = (int) Transaction::query()
-            ->where('type', 'income')->whereBetween('occurred_at', $range)->sum('amount');
+            ->where('type', 'income')->whereNull('payment_id')->whereBetween('occurred_at', $range)->sum('amount');
         $periodExpense = (int) Transaction::query()
             ->where('type', 'expense')->whereBetween('occurred_at', $range)->sum('amount');
 
@@ -279,6 +280,7 @@ class PublicDashboardController extends Controller
             });
 
         Transaction::query()
+            ->whereNull('payment_id')
             ->whereBetween('occurred_at', [$period['start']->toDateString(), $period['end']->toDateString()])
             ->get(['amount', 'occurred_at', 'type'])
             ->each(function (Transaction $transaction) use (&$income, &$expense, $period) {
@@ -493,6 +495,7 @@ class PublicDashboardController extends Controller
             });
 
         Transaction::query()
+            ->whereNull('payment_id')
             ->whereBetween('occurred_at', $range)
             ->get()
             ->each(function (Transaction $transaction) use ($entries, $showNotes) {

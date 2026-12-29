@@ -8,5 +8,6 @@ return [
     'max_tokens' => env('AI_MAX_TOKENS') !== null ? (int) env('AI_MAX_TOKENS') : null,
     'default_temperature' => 0.20,
     'include_phone' => (bool) env('AI_INCLUDE_PHONE', false),
+    'topic_guard' => (bool) env('AI_TOPIC_GUARD', true),
     'ca_bundle' => env('AI_CA_BUNDLE'),
 ];

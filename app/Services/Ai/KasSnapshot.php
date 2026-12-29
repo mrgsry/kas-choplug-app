@@ -135,7 +135,8 @@ class KasSnapshot
     private function financeTotals(): array
     {
         $paymentsTotal = (int) Payment::sum('amount');
-        $incomeTotal = (int) Transaction::where('type', 'income')->sum('amount');
+        // Transaksi ber-payment_id adalah cermin iuran anggota agar tidak terhitung dua kali.
+        $incomeTotal = (int) Transaction::where('type', 'income')->whereNull('payment_id')->sum('amount');
         $expenseTotal = (int) Transaction::where('type', 'expense')->sum('amount');
 
         return [
@@ -168,6 +169,7 @@ class KasSnapshot
     private function recentTransactions(): array
     {
         return Transaction::query()
+            ->whereNull('payment_id')
             ->orderByDesc('occurred_at')->orderByDesc('id')
             ->limit(self::RECENT_LIMIT)->get()
             ->map(fn (Transaction $transaction) => [
