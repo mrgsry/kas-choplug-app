@@ -4,6 +4,7 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}"><title>{{ $title ?? 'Dashboard' }} | Choplug Portal</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('styles')
 </head>
 <body class="layout-fixed sidebar-expand-lg sidebar-open">
 <div class="app-wrapper">
@@ -61,6 +62,11 @@
                     <li class="nav-item">
                         <a href="{{ route('reports.index') }}" class="nav-link @if(request()->routeIs('reports.*')) active @endif">
                             <i class="nav-icon bi bi-file-earmark-bar-graph"></i><p>Laporan</p>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ route('ai.index') }}" class="nav-link @if(request()->routeIs('ai.*')) active @endif">
+                            <i class="nav-icon bi bi-stars"></i><p>Asisten AI</p>
                         </a>
                     </li>
                     <li class="nav-item">

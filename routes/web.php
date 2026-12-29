@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PaymentImportController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\AnnouncementController;
+use App\Http\Controllers\AiController;
 
 // Dashboard publik baca-saja (tanpa login). Hanya route GET, tidak ada aksi administratif.
 // Halaman publik tampil langsung di root agar pengunjung tidak perlu membuka /publik.
@@ -61,4 +62,10 @@ Route::put('/announcements/{announcement}', [AnnouncementController::class, 'upd
 Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 Route::get('/settings/fee', [SettingController::class, 'edit'])->name('settings.fee');
 Route::put('/settings/fee', [SettingController::class, 'updateFee'])->name('settings.fee.update');
+Route::get('/ai', [AiController::class, 'index'])->name('ai.index');
+Route::put('/ai/settings', [AiController::class, 'updateSettings'])->name('ai.settings.update');
+Route::post('/ai/models', [AiController::class, 'models'])->middleware('throttle:20,1')->name('ai.models');
+Route::post('/ai/chat', [AiController::class, 'chat'])->middleware('throttle:30,1')->name('ai.chat');
+Route::get('/ai/conversations/{conversation}', [AiController::class, 'showConversation'])->name('ai.conversations.show');
+Route::delete('/ai/conversations/{conversation}', [AiController::class, 'destroyConversation'])->name('ai.conversations.destroy');
 });
