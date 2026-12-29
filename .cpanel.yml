@@ -1,3 +1,4 @@
+---
 # Deploy kas-choplug-app (https://choplug.hnetdev.web.id) dari GitHub ke cPanel
 # lewat "Git(TM) Version Control".
 #
@@ -8,6 +9,7 @@
 #      PENTING: Repository Path harus BEDA dari DEPLOYPATH. Bila sama, cp gagal
 #      ("are the same file") dan seluruh deploy dibatalkan.
 # 2. Setelah clone berhasil, klik "Deploy HEAD Commit" -> task di bawah dijalankan.
+#    Nama file WAJIB ".cpanel.yml" (pakai titik di depan) agar dikenali cPanel.
 #
 # App     : /home/sipusaka/choplug (di luar public_html)
 # Docroot : /home/sipusaka/public_html/choplug.hnetdev.web.id (stub index.php + .htaccess dari kit)
@@ -15,7 +17,6 @@
 # Deploy tidak menghapus file yang sudah dihapus dari git (lakukan manual).
 # vendor/ tidak dilacak git: upload sekali lewat File Manager - lihat docs/deploy-cpanel.md.
 
----
 deployment:
   tasks:
     # Folder aplikasi di server, wajib DI LUAR public_html (folder sudah dibuat, kosong).
@@ -27,7 +28,8 @@ deployment:
     - /bin/cp -R app bootstrap config database lang resources routes $DEPLOYPATH
     - /bin/cp artisan composer.json composer.lock .env.example $DEPLOYPATH
 
-    # public/ yang dilacak git; public/index.php dipakai stub docroot
+    # Isi public/ yang dilacak git; public/index.php dipakai stub docroot.
+    # public/build sengaja TIDAK ikut di sini - diatur guard terpisah di bawah.
     - /bin/cp public/.htaccess public/favicon.ico public/robots.txt public/index.php $DEPLOYPATH/public/
     - /bin/cp -R public/images $DEPLOYPATH/public/
 
