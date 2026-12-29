@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\GalleryItem;
+use App\Services\Media\ImageOptimizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -21,7 +22,7 @@ class GalleryController extends Controller
             return back()->withInput()->withErrors(['show_on_hero' => 'Maksimal tiga foto dapat dipilih untuk hero. Matikan pilihan pada foto lain terlebih dahulu.']);
         }
         $old=$item->path; unset($data['photo']);
-        if($request->hasFile('photo')) { $data['path']=$request->file('photo')->store('gallery','public'); abort_unless($data['path'],500,'Gagal menyimpan foto.'); }
+        if($request->hasFile('photo')) { $data['path']=app(ImageOptimizer::class)->store($request->file('photo'),'gallery'); abort_unless($data['path'],500,'Gagal menyimpan foto.'); }
         try { $item->fill($data)->save(); } catch (\Throwable $e) { if(isset($data['path'])) Storage::disk('public')->delete($data['path']); throw $e; }
         if($old && $old!==$item->path) $this->removeUnused($old);
         return redirect()->route('gallery.index')->with('success','Foto galeri berhasil disimpan.');

@@ -12,7 +12,7 @@
         <div class="container-fluid"><ul class="navbar-nav align-items-center"><li class="nav-item"><a class="nav-link header-menu-button" data-lte-toggle="sidebar" href="#" aria-label="Buka navigasi"><i class="bi bi-list"></i></a></li><li class="nav-item d-none d-md-block"><span class="nav-link header-app-name">Choplug Portal</span></li></ul><ul class="navbar-nav ms-auto align-items-center"><li class="nav-item"><span class="nav-link header-date"><i class="bi bi-calendar3 me-2"></i>{{ now()->translatedFormat('l, d F Y') }}</span></li><li class="nav-item"><form method="POST" action="{{ route('logout') }}">@csrf<button class="btn btn-link nav-link" type="submit" aria-label="Keluar" title="Keluar"><i class="bi bi-box-arrow-right"></i></button></form></li></ul></div>
     </nav>
     <aside class="app-sidebar shadow" data-bs-theme="dark">
-        <div class="sidebar-brand"><a href="{{ route('dashboard') }}" class="brand-link"><img src="{{ asset('images/choplug.jpeg') }}" alt="Logo Choplug Portal" class="brand-image opacity-100 rounded" style="width:33px;height:33px;object-fit:cover"><span class="brand-text fw-semibold">Choplug Portal</span></a></div>
+        <div class="sidebar-brand"><a href="{{ route('dashboard') }}" class="brand-link"><img src="{{ asset('images/choplug.jpeg') }}" alt="Logo Choplug Portal" class="brand-image opacity-100 rounded" width="33" height="33" decoding="async" style="width:33px;height:33px;object-fit:cover"><span class="brand-text fw-semibold">Choplug Portal</span></a></div>
         <div class="sidebar-wrapper">
             <nav class="mt-3" aria-label="Navigasi utama">
                 <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">

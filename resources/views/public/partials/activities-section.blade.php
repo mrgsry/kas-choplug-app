@@ -23,7 +23,7 @@
                     <span class="absolute -left-[26px] top-6 h-3 w-3 rounded-full border-2 border-white bg-sky-brand sm:-left-[30px]" aria-hidden="true"></span>
                     <article class="public-card overflow-hidden sm:flex">
                         @if ($activity->photo_url)
-                            <img src="{{ $activity->photo_url }}" alt="Foto kegiatan {{ $activity->title }}" loading="lazy" decoding="async" class="h-44 w-full object-cover sm:h-auto sm:w-52 sm:shrink-0">
+                            <img src="{{ $activity->photo_url }}" alt="Foto kegiatan {{ $activity->title }}" width="208" height="176" loading="lazy" decoding="async" class="h-44 w-full object-cover sm:h-auto sm:w-52 sm:shrink-0">
                         @endif
                         <div class="p-5">
                             <p class="text-xs font-semibold uppercase tracking-[0.12em] text-sky-strong">

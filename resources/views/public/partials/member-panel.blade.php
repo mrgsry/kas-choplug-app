@@ -1,7 +1,7 @@
 <div class="space-y-5">
     <div class="flex items-center gap-4">
         @if ($member['photo_url'])
-            <img src="{{ $member['photo_url'] }}" alt="Foto {{ $member['name'] }}" class="h-14 w-14 shrink-0 rounded-full object-cover" width="56" height="56">
+            <img src="{{ $member['photo_url'] }}" alt="Foto {{ $member['name'] }}" class="h-14 w-14 shrink-0 rounded-full object-cover" width="56" height="56" loading="lazy" decoding="async">
         @else
             <span class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-sky-soft text-lg font-bold text-sky-strong" aria-hidden="true">{{ $member['initial'] }}</span>
         @endif

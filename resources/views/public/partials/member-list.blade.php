@@ -25,7 +25,7 @@
                        data-member-trigger
                        class="group flex min-w-0 w-full items-center gap-2 rounded-xl border border-line bg-white p-2.5 transition-colors hover:border-sky-brand/60 hover:bg-sky-soft/60 focus-visible:border-sky-brand sm:gap-3 sm:p-3">
                         @if ($row['photo_url'])
-                            <img src="{{ $row['photo_url'] }}" alt="Foto {{ $row['name'] }}" class="h-11 w-11 shrink-0 rounded-full object-cover" width="44" height="44" loading="lazy">
+                            <img src="{{ $row['photo_url'] }}" alt="Foto {{ $row['name'] }}" class="h-11 w-11 shrink-0 rounded-full object-cover" width="44" height="44" loading="lazy" decoding="async">
                         @else
                             <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-soft text-sm font-bold text-sky-strong" aria-hidden="true">{{ $row['initial'] }}</span>
                         @endif

@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\PaymentMonth;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Services\Media\MediaResponse;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -19,13 +20,11 @@ class BillingController extends Controller
 {
     private const QRIS_PATH = 'img/QRIS.jpeg';
 
-    public function qris()
+    public function qris(MediaResponse $media)
     {
         abort_unless(Storage::disk('public')->exists(self::QRIS_PATH), 404);
 
-        return Storage::disk('public')->response(self::QRIS_PATH, 'QRIS.jpeg', [
-            'Cache-Control' => 'public, max-age=86400',
-        ]);
+        return $media->cached(self::QRIS_PATH, MediaResponse::MAX_AGE_DAY, 'QRIS.jpeg');
     }
 
     public function settle(Request $request, Member $member)

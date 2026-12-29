@@ -21,7 +21,7 @@
                 <figure class="gallery-mosaic__item {{ $slotClass }}">
                     @if ($item->image_url)
                         <button type="button" class="gallery-mosaic__open" data-gallery-open data-gallery-src="{{ $item->image_url }}" data-gallery-alt="{{ $title }}" data-gallery-caption="{{ $item->caption ?: $title }}" aria-label="Perbesar foto: {{ $title }}">
-                            <img src="{{ $item->image_url }}" alt="{{ $title }}" loading="{{ $loop->first ? 'eager' : 'lazy' }}" decoding="async">
+                            <img src="{{ $item->image_url }}" alt="{{ $title }}" loading="lazy" decoding="async">
                         </button>
                     @else
                         <div class="gallery-mosaic__placeholder">Foto tidak tersedia</div>
@@ -43,7 +43,7 @@
             <div class="gallery-lightbox__surface">
                 <button type="button" class="gallery-lightbox__close" data-gallery-close aria-label="Tutup foto">&times;</button>
                 <button type="button" class="gallery-lightbox__nav gallery-lightbox__prev" data-gallery-prev aria-label="Foto sebelumnya">&#8249;</button>
-                <img class="gallery-lightbox__image" data-gallery-image alt="">
+                <img class="gallery-lightbox__image" data-gallery-image alt="" decoding="async">
                 <button type="button" class="gallery-lightbox__nav gallery-lightbox__next" data-gallery-next aria-label="Foto berikutnya">&#8250;</button>
                 <p class="gallery-lightbox__caption" data-gallery-caption></p>
             </div>

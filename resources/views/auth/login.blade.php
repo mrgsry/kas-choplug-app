@@ -13,7 +13,7 @@
     <main class="login-layout">
         <section class="login-brand-panel" aria-label="Choplug Portal">
             <div class="login-brand-content">
-                <img class="login-brand-logo" src="{{ asset('images/choplug.jpeg') }}" alt="Logo Choplug">
+                <img class="login-brand-logo" src="{{ asset('images/choplug.jpeg') }}" alt="Logo Choplug" width="88" height="88" fetchpriority="high" decoding="async">
                 <div class="login-brand-copy">
                     <p class="login-eyebrow">CHOPLUG PORTAL v1.1</p>
                     <h1>Pengelolaan kas dan iuran anggota.</h1>
@@ -54,7 +54,7 @@
                 <p class="login-secure-note"><i class="bi bi-shield-lock me-1"></i>Akses hanya untuk pengguna terdaftar.
                 </p>
             </div>
-            <div class="login-mobile-brand"><img src="{{ asset('images/choplug.jpeg') }}" alt=""><span>Choplug
+            <div class="login-mobile-brand"><img src="{{ asset('images/choplug.jpeg') }}" alt="" width="36" height="36" decoding="async"><span>Choplug
                     Portal</span></div>
         </section>
     </main>

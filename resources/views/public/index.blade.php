@@ -2,6 +2,13 @@
 
 @section('title', 'Laporan Kas Publik')
 
+@push('head')
+    @php
+        $preloadImage = $heroGallery->first(fn ($item) => filled($item->image_url))?->image_url ?? asset('images/bg-choplug.webp');
+    @endphp
+    <link rel="preload" as="image" href="{{ $preloadImage }}" fetchpriority="high">
+@endpush
+
 @section('content')
     @php
         $updatedLabel = $summary['updated_at']?->translatedFormat('d F Y, H:i');
@@ -15,10 +22,10 @@
             $heroImages = $heroGallery->filter(fn ($item) => filled($item->image_url))->values();
         @endphp
         @if ($heroImages->isEmpty())
-            <img src="{{ asset('storage/img/bg-choplug.jpeg') }}" alt="" aria-hidden="true" class="public-hero__image is-active absolute inset-0 h-full w-full object-cover object-[58%_center] sm:object-center" fetchpriority="high">
+            <img src="{{ asset('images/bg-choplug.webp') }}" alt="" aria-hidden="true" width="1600" height="982" class="public-hero__image is-active absolute inset-0 h-full w-full object-cover object-[58%_center] sm:object-center" fetchpriority="high" decoding="async">
         @else
             @foreach ($heroImages as $heroImage)
-                <img src="{{ $heroImage->image_url }}" alt="" aria-hidden="true" class="public-hero__image absolute inset-0 h-full w-full object-cover object-[58%_center] sm:object-center {{ $loop->first ? 'is-active' : '' }}" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif decoding="async">
+                <img src="{{ $heroImage->image_url }}" alt="" aria-hidden="true" class="public-hero__image absolute inset-0 h-full w-full object-cover object-[58%_center] sm:object-center {{ $loop->first ? 'is-active' : '' }}" @if ($loop->first) fetchpriority="high" @else loading="lazy" fetchpriority="low" @endif decoding="async">
             @endforeach
         @endif
         <div aria-hidden="true" class="absolute inset-0 bg-gradient-to-r from-[#061c1a]/95 via-[#092a27]/75 to-[#092a27]/15"></div>

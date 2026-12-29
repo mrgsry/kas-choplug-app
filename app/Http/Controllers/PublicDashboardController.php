@@ -8,6 +8,7 @@ use App\Models\GalleryItem;
 use App\Models\Member;
 use App\Models\Payment;
 use App\Models\Transaction;
+use App\Services\Media\MediaResponse;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -72,7 +73,7 @@ class PublicDashboardController extends Controller
         return view('public.member', $data);
     }
 
-    public function photo(string $filename)
+    public function photo(string $filename, MediaResponse $media)
     {
         $this->ensureEnabled();
         abort_unless(config('public.show_member_photos'), 404);
@@ -81,16 +82,16 @@ class PublicDashboardController extends Controller
         $path = 'members/'.$filename;
         abort_unless(Storage::disk('public')->exists($path), 404);
 
-        return Storage::disk('public')->response($path);
+        return $media->cached($path);
     }
 
-    public function media(string $path)
+    public function media(string $path, MediaResponse $media)
     {
         $this->ensureEnabled();
         abort_unless(preg_match('#^(gallery|activities)/(?!.*\.\.)[A-Za-z0-9][A-Za-z0-9._/-]*$#', $path) === 1, 404);
         abort_unless(Storage::disk('public')->exists($path), 404);
 
-        return Storage::disk('public')->response($path);
+        return $media->cached($path);
     }
 
     private function ensureEnabled(): void

@@ -114,14 +114,58 @@ Yang **tidak** disentuh: `.env`, `storage/` (data & log), `vendor/`, `public/bui
 
   Setelah itu task `if [ -f public/build/manifest.json ]` di `cpanel.yml` menyalinnya setiap deploy.
 
-## 7. Batasan
+## 7. Gambar: optimasi & caching
+
+- Upload baru (galeri maks. 5 MB, foto anggota maks. 2 MB) otomatis dikonversi ke **WebP**
+  (galeri ≤ 1400 px, anggota ≤ 480 px, kualitas 78) oleh `App\Services\Media\ImageOptimizer`
+  memakai GD bawaan PHP — tanpa `composer require`, jadi tidak ada dependensi baru di server.
+  Bila GD/WebP tidak tersedia atau file tidak bisa didekode, file asli disimpan seperti sebelumnya.
+- Konversi foto ±12 MP butuh memori ±50 MB; pastikan `memory_limit` PHP di **MultiPHP INI Editor** ≥ 128M.
+- Gambar lama yang sudah terlanjur besar dirapikan lewat runner Artisan ber-token dari kit:
+
+  ```powershell
+  php artisan media:optimize            # laporan saja, tidak mengubah file/data
+  php artisan media:optimize --apply    # tulis .webp lalu arahkan kolom path ke .webp
+  ```
+
+  File asli **tidak** dihapus kecuali ditambah `--delete-originals`. Opsi lain:
+  `--max-width=1400 --quality=78 --min-kb=200 --include-unreferenced`.
+- Gambar dari `storage/app/public` (galeri, aktivitas, foto anggota) tidak dilayani web server,
+  melainkan lewat route `/publik/media/...`, `/publik/anggota/foto/...`, `/member-photos/...`.
+  Header `Cache-Control: public, max-age=2592000`, `ETag`, `Last-Modified`, dan balasan 304 diatur
+  `App\Services\Media\MediaResponse`, jadi otomatis aktif setelah deploy.
+- File statis (`/images/*`, `/build/*`) diatur `.htaccess`. Repo hanya mengirim `public/.htaccess`
+  ke `<APP>/public/`, sedangkan **docroot** memakai `.htaccess` dari kit. Tambahkan blok berikut ke
+  `.htaccess` docroot (kit), setelah blok `mod_rewrite`:
+
+  ```apache
+  <IfModule mod_expires.c>
+      ExpiresActive On
+      ExpiresByType image/webp "access plus 1 month"
+      ExpiresByType image/jpeg "access plus 1 month"
+      ExpiresByType image/png "access plus 1 month"
+      ExpiresByType text/css "access plus 1 month"
+      ExpiresByType application/javascript "access plus 1 month"
+      ExpiresByType font/woff2 "access plus 1 month"
+  </IfModule>
+
+  <IfModule mod_headers.c>
+      <FilesMatch "\.(webp|jpe?g|png|gif|svg|ico|css|js|woff2?)$">
+          Header set Cache-Control "public, max-age=2592000"
+      </FilesMatch>
+      SetEnvIf Request_URI "(^|/)build/" vite_asset
+      Header set Cache-Control "public, max-age=31536000, immutable" env=vite_asset
+  </IfModule>
+  ```
+
+## 8. Batasan
 
 - Deploy memakai `cp -R`, bukan sinkronisasi: file yang dihapus dari git tetap ada di server — hapus manual.
 - Tidak menjalankan `composer install`, `npm install`, atau migrasi. Jalankan migrasi non-destruktif lewat `__setup.php` (upload ulang dari kit) bila perlu.
 - Tidak ada `migrate:fresh`, `migrate:refresh`, atau `db:wipe` di kit maupun di `cpanel.yml`.
 - `__setup.php` / `__symlink.php` / `__check.php` harus dihapus (`action=cleanup`) setelah selesai dipakai.
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Gejala | Perbaikan |
 |---|---|

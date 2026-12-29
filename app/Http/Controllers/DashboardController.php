@@ -8,6 +8,8 @@ use App\Models\PaymentMonth;
 use App\Models\Setting;
 use App\Models\Transaction;
 use App\Services\Billing\TagihanMessage;
+use App\Services\Media\ImageOptimizer;
+use App\Services\Media\MediaResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -311,14 +313,14 @@ class DashboardController extends Controller
     }
 
 
-    public function memberPhoto(string $filename)
+    public function memberPhoto(string $filename, MediaResponse $media)
     {
         abort_unless($filename === basename($filename), 404);
 
         $path = 'members/'.$filename;
         abort_unless(Storage::disk('public')->exists($path), 404);
 
-        return Storage::disk('public')->response($path);
+        return $media->cached($path);
     }
     public function memberCards(Request $request)
     {
@@ -404,7 +406,7 @@ class DashboardController extends Controller
             'photo' => ['nullable', 'image', 'max:2048'],
         ]);
         if ($request->hasFile('photo')) {
-            $data['photo_path'] = $request->file('photo')->store('members', 'public');
+            $data['photo_path'] = app(ImageOptimizer::class)->store($request->file('photo'), 'members', ImageOptimizer::MAX_WIDTH_MEMBER);
         }
         Member::create($data);
 
@@ -425,7 +427,7 @@ class DashboardController extends Controller
             if ($member->photo_path) {
                 Storage::disk('public')->delete($member->photo_path);
             }
-            $data['photo_path'] = $request->file('photo')->store('members', 'public');
+            $data['photo_path'] = app(ImageOptimizer::class)->store($request->file('photo'), 'members', ImageOptimizer::MAX_WIDTH_MEMBER);
         }
         $member->update($data);
 

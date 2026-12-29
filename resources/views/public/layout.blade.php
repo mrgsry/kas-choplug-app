@@ -7,6 +7,7 @@
     <title>@yield('title', 'Laporan Kas Publik') | Choplug</title>
     <link rel="icon" href="{{ asset('images/choplug.jpeg') }}">
     <script>document.documentElement.classList.add('js');</script>
+    @stack('head')
     @vite(['resources/css/public.css', 'resources/js/public.js'])
 </head>
 <body class="bg-page font-sans text-navy-900 antialiased">
@@ -15,7 +16,7 @@
 <header class="public-header fixed inset-x-0 top-0 z-30 transition-[padding] duration-300" data-public-header>
     <div class="public-header__inner mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-3 gap-y-1.5 border bg-white/95 px-3 py-2 shadow-lg shadow-navy-950/10 backdrop-blur transition-[background-color,border-color,box-shadow,border-radius,max-width,margin,padding] duration-300 sm:gap-x-4 sm:px-5 sm:py-2.5" data-public-header-inner>
         <a href="{{ route('public.home') }}" class="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <img src="{{ asset('images/choplug.jpeg') }}" alt="" class="h-7 w-7 rounded-full object-cover sm:h-8 sm:w-8" width="32" height="32">
+            <img src="{{ asset('images/choplug.jpeg') }}" alt="" class="h-7 w-7 rounded-full object-cover sm:h-8 sm:w-8" width="32" height="32" decoding="async">
             <span class="leading-tight">
                 <span class="block text-sm font-bold tracking-tight text-navy-900">Kas Choplug</span>
                 <span class="block text-[0.62rem] font-semibold uppercase tracking-[0.13em] text-sky-strong">Laporan publik</span>
@@ -41,7 +42,7 @@
 <footer class="mt-16 border-t border-line bg-white">
     <div class="mx-auto flex max-w-screen-2xl flex-col gap-4 px-4 py-8 text-sm text-navy-700 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
         <div class="flex items-center gap-3">
-            <img src="{{ asset('images/choplug.jpeg') }}" alt="" class="h-10 w-10 rounded-lg object-cover" width="40" height="40">
+            <img src="{{ asset('images/choplug.jpeg') }}" alt="" class="h-10 w-10 rounded-lg object-cover" width="40" height="40" loading="lazy" decoding="async">
             <div>
                 <p class="font-semibold text-navy-900">Choplug</p>
                 <p class="text-xs text-navy-600">Laporan kas komunitas yang terbuka untuk anggota.</p>
