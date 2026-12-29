@@ -9,9 +9,11 @@ use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\UserLevel;
+use App\Services\Billing\QrisLink;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -237,17 +239,32 @@ class MemberBillingTest extends TestCase
         $this->assertDatabaseCount('payments', 0);
     }
 
-    public function test_qris_image_is_served_through_public_route(): void
+    public function test_qris_image_is_served_only_through_encrypted_link(): void
     {
         Storage::fake('public');
         auth()->logout();
 
-        $this->get(route('public.qris'))->assertNotFound();
+        // URL polos sudah tidak dilayani lagi, dan gambar belum ada di disk.
+        $this->get('/publik/qris')->assertNotFound();
+        $this->get(QrisLink::url())->assertNotFound();
 
         Storage::disk('public')->put('img/QRIS.jpeg', UploadedFile::fake()->image('QRIS.jpeg')->get());
-        $response = $this->get(route('public.qris'));
+
+        // Jalur lama tetap mati walau file sudah ada.
+        $this->get('/publik/qris')->assertNotFound();
+
+        $token = QrisLink::token();
+        $response = $this->get('/q/'.$token);
 
         $response->assertOk();
         $this->assertStringContainsString('image/jpeg', (string) $response->headers->get('content-type'));
+
+        // Token yang diubah satu karakter dianggap palsu.
+        $tampered = substr($token, 0, -1).(str_ends_with($token, 'A') ? 'B' : 'A');
+        $this->get('/q/'.$tampered)->assertNotFound();
+
+        // Token format lama (Crypt::encryptString) sudah tidak berlaku.
+        $legacy = rtrim(strtr(Crypt::encryptString(json_encode(['p' => 'qris', 'v' => 1])), '+/', '-_'), '=');
+        $this->get('/q/'.$legacy)->assertNotFound();
     }
 }

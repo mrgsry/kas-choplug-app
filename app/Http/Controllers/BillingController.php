@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\PaymentMonth;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Services\Billing\QrisLink;
 use App\Services\Media\MediaResponse;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -20,8 +21,10 @@ class BillingController extends Controller
 {
     private const QRIS_PATH = 'img/QRIS.jpeg';
 
-    public function qris(MediaResponse $media)
+    public function qris(string $token, MediaResponse $media)
     {
+        // Token divalidasi lebih dulu supaya endpoint tidak bisa dipakai menebak keberadaan file.
+        abort_unless(QrisLink::isValid($token), 404);
         abort_unless(Storage::disk('public')->exists(self::QRIS_PATH), 404);
 
         return $media->cached(self::QRIS_PATH, MediaResponse::MAX_AGE_DAY, 'QRIS.jpeg');

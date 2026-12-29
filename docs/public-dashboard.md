@@ -178,6 +178,9 @@ Kebutuhan baru/keputusan sebelum implementasi:
 | `public.members.show` | `/publik/anggota/{member}` | Halaman detail anggota; `?partial=panel` mengembalikan panel detail untuk dialog |
 | `public.members.photo` | `/publik/anggota/foto/{filename}` | Foto anggota dari `storage/app/public/members` |
 | `public.media` | `/publik/media/{path}` | Foto aktivitas/galeri; hanya path `activities/...` atau `gallery/...` |
+| `public.qris` | `/q/{token}` | Gambar QRIS (`image/jpeg` inline). Token 44 karakter (AES-256-GCM, kunci turunan `APP_KEY`) dari `App\Services\Billing\QrisLink`; URL polos `/publik/qris` sudah dihapus dan mengembalikan 404 |
+
+Token QRIS dienkripsi dan diautentikasi dengan AES-256-GCM memakai kunci `hash_hmac('sha256', 'qris', APP_KEY)` — tidak bisa ditebak, tidak bisa dipalsukan, dan id anggota di dalamnya tidak terbaca dari URL. Konsekuensinya: mengganti `APP_KEY` membuat semua tautan QRIS yang sudah beredar (misalnya di pesan tagihan WhatsApp) mengembalikan 404.
 
 Panel admin tetap memerlukan login: form login ada di `/login` (route `login`), dan dashboard pengurus dipindahkan ke `/admin` (route `dashboard`). Tamu yang membuka `/admin` atau halaman kas lain diarahkan ke `/login`; pengurus yang sudah login dan membuka `/login` otomatis diarahkan ke `/admin`.
 

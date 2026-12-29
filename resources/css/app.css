@@ -168,3 +168,21 @@ a.metric-card:focus-visible, button.metric-card:focus-visible { outline: 2px sol
 @media (prefers-reduced-motion: reduce) {
     .metric-card, .cash-bar, .donut-segment { transition: none; }
 }
+
+.app-sidebar .sidebar-profile { padding: .85rem 1rem; border-bottom: 1px solid rgba(255,255,255,.1); }
+.sidebar-profile__link { display: flex; gap: .65rem; align-items: center; margin: -.35rem; padding: .35rem; border-radius: 8px; color: #fff; text-decoration: none; }
+.sidebar-profile__link:hover { background: rgba(255,255,255,.08); color: #fff; }
+.sidebar-profile__link:focus-visible { outline: 2px solid #74a9e5; outline-offset: 2px; }
+.sidebar-profile__avatar { width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #244a73; color: #fff; font-size: .95rem; font-weight: 700; }
+.sidebar-profile__avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sidebar-profile__body { display: flex; flex-direction: column; min-width: 0; }
+.sidebar-profile__name { overflow: hidden; font-size: .9rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-profile__username { overflow: hidden; color: #91a7c0; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-profile__role { align-self: flex-start; max-width: 100%; margin-top: .25rem; padding: 1px 8px; overflow: hidden; border-radius: 999px; background: #244a73; color: #dbe8f7; font-size: .68rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-profile__session { display: flex; gap: .35rem; align-items: center; margin: .55rem 0 0; color: #91a7c0; font-size: .7rem; }
+.profile-avatar-preview { width: 88px; height: 88px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #e6edf6; color: #183b63; font-size: 1.6rem; font-weight: 700; }
+.profile-avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 992px) {
+    .sidebar-collapse .app-sidebar .sidebar-profile { display: none; }
+}
+

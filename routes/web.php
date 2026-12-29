@@ -13,6 +13,7 @@ use App\Http\Controllers\AiPdfController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserLevelController;
+use App\Http\Controllers\ProfileController;
 
 // Dashboard publik baca-saja (tanpa login). Hanya route GET, tidak ada aksi administratif.
 // Halaman publik tampil langsung di root agar pengunjung tidak perlu membuka /publik.
@@ -23,10 +24,15 @@ Route::get('/', [PublicDashboardController::class, 'index'])
 Route::prefix('publik')->name('public.')->middleware('throttle:120,1')->group(function () {
     Route::get('/', [PublicDashboardController::class, 'index'])->name('dashboard');
     Route::get('/anggota/foto/{filename}', [PublicDashboardController::class, 'photo'])->name('members.photo');
-    Route::get('/qris', [BillingController::class, 'qris'])->name('qris');
     Route::get('/anggota/{member}', [PublicDashboardController::class, 'member'])->whereNumber('member')->name('members.show');
     Route::get('/media/{path}', [PublicDashboardController::class, 'media'])->where('path', '.*')->name('media');
 });
+
+// Gambar QRIS hanya dilayani lewat token terenkripsi; tidak ada URL polos /publik/qris.
+Route::get('/q/{token}', [BillingController::class, 'qris'])
+    ->where('token', '[A-Za-z0-9_-]{40,255}')
+    ->middleware('throttle:120,1')
+    ->name('public.qris');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
@@ -35,6 +41,12 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');
 
 Route::middleware('auth')->group(function () {
+    // Profil sendiri sengaja di luar module.access agar semua level bisa mengganti foto.
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/profile/photo/{filename}', [ProfileController::class, 'photo'])
+        ->where('filename', '[A-Za-z0-9_-]+\.(webp|jpe?g|png)')->name('profile.photo');
+
     Route::middleware('module.access:dashboard')->group(function () {
         Route::get('/admin', [DashboardController::class, 'index'])->name('dashboard');
     });

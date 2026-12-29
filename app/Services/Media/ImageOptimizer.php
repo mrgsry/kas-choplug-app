@@ -19,6 +19,8 @@ class ImageOptimizer
 
     public const MAX_WIDTH_MEMBER = 480;
 
+    public const MAX_WIDTH_AVATAR = 320;
+
     public const QUALITY = 78;
 
     public function store(UploadedFile $file, string $directory, int $maxWidth = self::MAX_WIDTH_GALLERY, int $quality = self::QUALITY): string

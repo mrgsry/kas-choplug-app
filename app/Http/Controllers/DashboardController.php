@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\PaymentMonth;
 use App\Models\Setting;
 use App\Models\Transaction;
+use App\Services\Billing\QrisLink;
 use App\Services\Billing\TagihanMessage;
 use App\Services\Media\ImageOptimizer;
 use App\Services\Media\MediaResponse;
@@ -283,7 +284,7 @@ class DashboardController extends Controller
             'period_label' => $billingMonth->translatedFormat('F Y'),
             'due_label' => $dueDate->translatedFormat('d F Y'),
             'amount' => $monthlyFee,
-            'qris_url' => route('public.qris'),
+            'qris_url' => QrisLink::url(),
             'notices' => collect(),
         ];
 
@@ -293,7 +294,7 @@ class DashboardController extends Controller
                     && ! $member->paid_this_month
                     && (! $member->joined_at || $member->joined_at->copy()->startOfMonth()->lessThanOrEqualTo($billingMonth)))
                 ->mapWithKeys(function (Member $member) use ($billing, $monthlyFee, $billingMonth, $dueDate) {
-                    $message = TagihanMessage::text($member, $billingMonth, $monthlyFee, $dueDate, $billing['qris_url']);
+                    $message = TagihanMessage::text($member, $billingMonth, $monthlyFee, $dueDate, QrisLink::url($member->id));
 
                     return [$member->id => [
                         'member' => $member,

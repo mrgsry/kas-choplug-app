@@ -13,6 +13,29 @@
     </nav>
     <aside class="app-sidebar shadow" data-bs-theme="dark">
         <div class="sidebar-brand"><a href="{{ route('dashboard') }}" class="brand-link"><img src="{{ asset('images/choplug.jpeg') }}" alt="Logo Choplug Portal" class="brand-image opacity-100 rounded" width="33" height="33" decoding="async" style="width:33px;height:33px;object-fit:cover"><span class="brand-text fw-semibold">Choplug Portal</span></a></div>
+        @php
+            $sidebarUser = auth()->user();
+            $sidebarLoginAt = session('login_at') ? \Illuminate\Support\Carbon::parse((string) session('login_at')) : null;
+        @endphp
+        @if($sidebarUser)
+        <div class="sidebar-profile">
+            <a href="{{ route('profile.edit') }}" class="sidebar-profile__link" title="Profil saya">
+                <span class="sidebar-profile__avatar">
+                    @if($sidebarUser->photo_path)
+                        <img src="{{ $sidebarUser->photo_url }}" alt="Foto {{ $sidebarUser->name }}" width="44" height="44" loading="lazy" decoding="async">
+                    @else
+                        <span aria-hidden="true">{{ $sidebarUser->initials() }}</span>
+                    @endif
+                </span>
+                <span class="sidebar-profile__body">
+                    <span class="sidebar-profile__name">{{ $sidebarUser->name }}</span>
+                    <span class="sidebar-profile__username">{{ $sidebarUser->email }}</span>
+                    <span class="sidebar-profile__role">{{ $sidebarUser->roleLabel() }}</span>
+                </span>
+            </a>
+            <p class="sidebar-profile__session"><i class="bi bi-clock-history" aria-hidden="true"></i>Sesi login: {{ $sidebarLoginAt?->translatedFormat('d M Y, H:i') ?? 'aktif' }}</p>
+        </div>
+        @endif
         <div class="sidebar-wrapper">
             <nav class="mt-3" aria-label="Navigasi utama">
                 <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">

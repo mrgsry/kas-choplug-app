@@ -44,6 +44,7 @@ class User extends Authenticatable
         'email',
         'password',
         'user_level_id',
+        'photo_path',
     ];
 
     /**
@@ -72,6 +73,39 @@ class User extends Authenticatable
     public function level(): BelongsTo
     {
         return $this->belongsTo(UserLevel::class, 'user_level_id');
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->photo_path
+            ? route('profile.photo', ['filename' => basename($this->photo_path)], false)
+            : null;
+    }
+
+    /**
+     * Label role untuk blok profil sidebar dan halaman profil.
+     */
+    public function roleLabel(): string
+    {
+        if ($this->hasFullAccess()) {
+            return 'Akses penuh';
+        }
+
+        $this->loadMissing('level');
+
+        return $this->level?->name ?? 'Level terhapus';
+    }
+
+    public function initials(int $maxWords = 2): string
+    {
+        $words = preg_split('/\s+/u', trim((string) $this->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $letters = '';
+
+        foreach (array_slice($words, 0, $maxWords) as $word) {
+            $letters .= mb_substr($word, 0, 1);
+        }
+
+        return $letters === '' ? '?' : mb_strtoupper($letters);
     }
 
     /**
