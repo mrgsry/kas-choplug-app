@@ -52,21 +52,28 @@ Semua path di `cpanel.yml` dan dokumen ini sudah disesuaikan dengan tabel di ata
 2. File Manager → buka `/home/sipusaka/choplug` (sudah dibuat) → upload zip → **Extract** → hapus zip.
 3. Pastikan `artisan`, `app/`, `public/index.php`, `vendor/` berada di level yang sama.
 4. Salin `env.production` dari kit menjadi `/home/sipusaka/choplug/.env` (permission `600`), isi `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://choplug.hnetdev.web.id`, kredensial DB & mail. `SESSION_SECURE_COOKIE=true` hanya bila HTTPS sudah aktif.
-5. Upload isi `docroot/public_html/` dari kit (`index.php` + `.htaccess`) ke `/home/sipusaka/public_html/choplug.hnetdev.web.id/`.
-6. Upload `__setup.php`, `__symlink.php`, `__check.php` (dari kit) ke `/home/sipusaka/public_html/choplug.hnetdev.web.id/`.
-7. Jalankan berurutan lewat browser (`?token=<TOKEN>`): `clear` → `key` (sekali, bila `APP_KEY` kosong) → `status` → `migrate` → `link` → `config` → `route` → `view`.
-8. `__check.php?token=<TOKEN>` → semua baris `OK`.
-9. `__symlink.php?token=<TOKEN>` → semua baris `OK` (aset + `public/storage` tertaut ke docroot).
-10. `__setup.php?token=<TOKEN>&action=cleanup` → ketiga script kit terhapus. `<url>/__setup.php` harus **404**.
+5. Upload `index.php` (stub docroot), `__setup.php`, `__symlink.php`, dan `__check.php` (dari kit) ke `/home/sipusaka/public_html/choplug.hnetdev.web.id/`. **Jangan** unggah `.htaccess` dulu: file itu memuat `RewriteRule ^__(setup|symlink|check)\.php$ - [F,L]`, sehingga ketiga script kit dijawab **403** selama `.htaccess` sudah terpasang.
+6. Jalankan berurutan lewat browser (`?token=<TOKEN>`): `clear` → `key` (sekali, bila `APP_KEY` kosong) → `status` → `migrate` → `link` → `config` → `route` → `view`.
+7. `__check.php?token=<TOKEN>` → semua baris `OK`.
+8. `__symlink.php?token=<TOKEN>` → semua baris `OK` (aset + `public/storage` tertaut ke docroot).
+9. `__setup.php?token=<TOKEN>&action=cleanup` → ketiga script kit terhapus.
+10. **Terakhir:** upload `.htaccess` dari kit ke `/home/sipusaka/public_html/choplug.hnetdev.web.id/`. Verifikasi: `<url>/__setup.php` harus **404**, `<url>/.env` dan `<url>/storage/logs/laravel.log` harus **403/404**.
 
 ## 4. Menghubungkan GitHub
 
-1. cPanel → **Git™ Version Control** → **Create**:
-   - Clone URL: `https://github.com/mrgsry/kas-choplug-app.git`
+> Repo ini sebaiknya **privat** (GitHub → Settings → General → Danger Zone → *Change repository visibility*), karena dokumen ini dan `cpanel.yml` memuat username cPanel, domain, dan path server. Selama masih publik, clone URL tanpa token masih jalan; setelah privat, **wajib** PAT.
+
+1. GitHub → Settings → Developer settings → **Fine-grained token**: akses hanya repo `mrgsry/kas-choplug-app`, permission **Contents: Read-only**.
+2. cPanel → **Git™ Version Control** → **Create**:
+   - Clone URL: `https://<user-github>:<PAT>@github.com/mrgsry/kas-choplug-app.git`
    - Repository Path: `/home/sipusaka/repositories/kas-choplug-app`
    - Branch: `main`
-   - Repo private: pakai `https://<user>:<token>@github.com/mrgsry/kas-choplug-app.git` (PAT GitHub) atau tambahkan deploy key.
-2. Setelah clone sukses, klik **Manage** → **Deploy HEAD Commit**.
+3. Setelah clone sukses, klik **Manage** → **Deploy HEAD Commit**.
+
+Catatan PAT:
+
+- PAT tersimpan di `/home/sipusaka/repositories/kas-choplug-app/.git/config` (hanya terbaca akun cPanel Anda). Pakai *fine-grained* dan andalkan `Contents: Read-only`, bukan PAT klasik ber-scope lebar.
+- **Pull or Deploy → Update from Remote** memakai PAT yang sama. Kalau PAT kedaluwarsa/dicabut, pull gagal `Authentication failed` → perbarui URL remote di **Manage → Remote** lalu ulangi.
 
 `Repository Path` **wajib berbeda** dari `DEPLOYPATH`. Kalau keduanya sama, `cp` menolak ("are the same file") dan seluruh deploy dibatalkan.
 
@@ -122,6 +129,9 @@ Yang **tidak** disentuh: `.env`, `storage/` (data & log), `vendor/`, `public/bui
 | 500 "Please provide a valid cache path" | buat `storage/framework/{cache,cache/data,sessions,views}` + `storage/logs` → 775 |
 | 503 dari stub docroot | `<APP>/public/index.php` belum ada → cek `DEPLOYPATH` di `cpanel.yml` |
 | Deploy gagal "are the same file" | `Repository Path` = `DEPLOYPATH` → clone ke folder lain, mis. `repositories/kas-choplug-app` |
+| Deploy gagal `Authentication failed` | repo privat & PAT kedaluwarsa/dicabut → perbarui remote di **Manage → Remote**, lalu *Update from Remote* |
+| 403 saat buka `__setup.php` / `__symlink.php` / `__check.php` | `.htaccess` docroot sudah terpasang dan memblokir `__*.php` → hapus `.htaccess` sementara, jalankan script, pasang `.htaccess` sebagai langkah terakhir |
+| Script kit balas 404 padahal token benar | "Batasi IP script kit" terisi, padahal domain di belakang Cloudflare (`REMOTE_ADDR` = IP Cloudflare) → generate kit baru dengan batas IP kosong |
 | CSS/JS 404 | `public/build` belum ada di server → build & upload, atau commit ke repo |
 | Gambar 404 | jalankan `__symlink.php`, atau `&mode=copy` bila `symlink()` diblokir hosting |
 | 419 Page Expired | `SESSION_SECURE_COOKIE=true` sebelum HTTPS aktif → set `false`, lalu `clear` → `config` → `route` |

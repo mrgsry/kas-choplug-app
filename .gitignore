@@ -22,3 +22,10 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# --- Deploy kit lokal & dokumen server pribadi (berisi token __setup.php) ---
+/out/
+/laravel-cpanel-kit/
+/README-DEPLOY.md
+/docs/deploy-cpanel.local.md
+*.zip
