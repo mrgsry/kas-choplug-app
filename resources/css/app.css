@@ -16,7 +16,8 @@ body { min-height: 100vh; color: #253449; background: #f4f7fb; }
 .app-sidebar .nav-link.active { background: #244a73; color: #fff; box-shadow: inset 3px 0 #74a9e5; }
 .app-sidebar .nav-link .nav-icon { color: #a9bfd8; }
 .app-sidebar .nav-link.active .nav-icon { color: #fff; }
-.app-header { min-height: 56px; padding: 0 .75rem; background: #fff !important; color: #26364a !important; border-color: #e4eaf1 !important; box-shadow: 0 1px 3px rgba(20,42,67,.04); }
+/* Header ikut menempel di atas (body.fixed-header), jadi bayangannya dibuat lebih tegas sebagai penanda elevasi di atas konten yang tergulir. */
+.app-header { min-height: 56px; padding: 0 .75rem; background: #fff !important; color: #26364a !important; border-color: #e4eaf1 !important; box-shadow: 0 1px 0 #e4eaf1, 0 6px 16px rgba(20,42,67,.06); }
 .app-header .nav-link, .app-header .header-app-name { color: #26364a !important; }
 .app-header .header-app-name { font-weight: 650; }
 .app-header .header-menu-button { color: #52657b !important; }
@@ -182,7 +183,11 @@ a.metric-card:focus-visible, button.metric-card:focus-visible { outline: 2px sol
 .sidebar-profile__session { display: flex; gap: .35rem; align-items: center; margin: .55rem 0 0; color: #91a7c0; font-size: .7rem; }
 .profile-avatar-preview { width: 88px; height: 88px; flex: 0 0 auto; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: #e6edf6; color: #183b63; font-size: 1.6rem; font-weight: 700; }
 .profile-avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
-@media (min-width: 992px) {
-    .sidebar-collapse .app-sidebar .sidebar-profile { display: none; }
-}
+/* Sidebar mini: saat diciutkan (body.sidebar-mini + sidebar-collapse) rel 4.6rem hanya berisi ikon;
+   label, brand, dan nav-header sudah disembunyikan oleh AdminLTE. Margin kiri-kanan nav-link di-set auto
+   agar lebar 3.6rem dari AdminLTE tidak melebar keluar rel oleh aturan .app-sidebar .nav-link (12px) di atas.
+   Semua aturan memakai :not(:hover) supaya tampilan penuh kembali normal saat rel di-hover. */
+.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-profile { display: none; }
+.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-menu .nav-link { margin: 2px auto; }
+.sidebar-mini.sidebar-collapse .app-sidebar:not(:hover) .sidebar-menu .nav-link.active { box-shadow: inset 0 0 0 1px #74a9e5; }
 
